@@ -1,0 +1,46 @@
+name: Banking API tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: maven }
+      - name: Full suite (functional, boundary, security, contract, concurrency)
+        run: mvn -B test
+      - name: API coverage summary
+        if: always()
+        run: cat target/api-coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-reports
+          path: |
+            target/surefire-reports/
+            target/api-coverage.md
+
+  # Mutation testing for the suite: each injected API defect must make the build fail.
+  defects-are-caught:
+    needs: api-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bug: [bola, idempotency, limit, race, schema, leak]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: maven }
+      - name: Suite must FAIL when the API has the "${{ matrix.bug }}" defect
+        run: |
+          if mvn -B -q test -Dneobank.bug=${{ matrix.bug }} > run.log 2>&1; then
+            echo "::error::Defect '${{ matrix.bug }}' was NOT detected by the suite"; exit 1
+          fi
+          echo "Defect '${{ matrix.bug }}' detected. Failing tests:"
+          grep -E "FAIL|Tests run:.*Failures" run.log | head -20 || true
