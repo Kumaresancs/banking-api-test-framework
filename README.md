@@ -4,8 +4,6 @@
 
 ![CI](https://github.com/Kumaresancs/banking-api-test-framework/actions/workflows/api-tests.yml/badge.svg)
 
-> Status: the API under test and its 6 fault modes are verified; the full Maven build is being verified in CI on the first run.
-
 Most API test suites check that the happy path returns 200. Payments fail in other places:
 a retry that debits twice, two requests that overdraw an account together, a limit that is off by one paisa,
 a customer who can read someone else's account by changing an id. This framework is built around those risks.
