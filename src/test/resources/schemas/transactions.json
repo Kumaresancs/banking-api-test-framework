@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["items", "page", "size", "total"],
+  "additionalProperties": false,
+  "properties": {
+    "page": { "type": "integer", "minimum": 0 },
+    "size": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "total": { "type": "integer", "minimum": 0 },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["transactionId", "paymentId", "type", "amount", "balanceAfter", "reference", "createdAt"],
+        "additionalProperties": false,
+        "properties": {
+          "transactionId": { "type": "string" },
+          "paymentId": { "type": "string" },
+          "type": { "enum": ["DEBIT", "CREDIT"] },
+          "amount": { "type": "string", "pattern": "^\\d+\\.\\d{2}$" },
+          "balanceAfter": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+          "reference": { "type": "string" },
+          "createdAt": { "type": "string" }
+        }
+      }
+    }
+  }
+}

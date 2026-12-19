@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["accountId", "currency", "availableBalance"],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": { "type": "string" },
+    "currency": { "enum": ["INR"] },
+    "availableBalance": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" }
+  }
+}

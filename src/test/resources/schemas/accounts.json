@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["accountId", "type", "currency", "maskedNumber"],
+        "additionalProperties": false,
+        "properties": {
+          "accountId": { "type": "string", "pattern": "^ACC-\\d{4}$" },
+          "type": { "enum": ["SAVINGS", "CURRENT"] },
+          "currency": { "enum": ["INR"] },
+          "maskedNumber": { "type": "string", "pattern": "^X{8}\\d{4}$" }
+        }
+      }
+    }
+  }
+}

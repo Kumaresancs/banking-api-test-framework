@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["type", "title", "status", "code", "detail", "traceId"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "type": "string" },
+    "title": { "type": "string" },
+    "status": { "type": "integer" },
+    "code": { "type": "string", "pattern": "^[A-Z_]+$" },
+    "detail": { "type": "string" },
+    "traceId": { "type": "string", "minLength": 8 }
+  }
+}

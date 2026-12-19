@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["paymentId", "status", "fromAccount", "toAccount", "amount", "currency", "reference", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": { "type": "string", "pattern": "^PAY-[A-Z0-9]{8}$" },
+    "status": { "enum": ["COMPLETED"] },
+    "fromAccount": { "type": "string" },
+    "toAccount": { "type": "string" },
+    "amount": { "type": "string", "pattern": "^\\d+\\.\\d{2}$" },
+    "currency": { "enum": ["INR"] },
+    "reference": { "type": "string", "maxLength": 35 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}
