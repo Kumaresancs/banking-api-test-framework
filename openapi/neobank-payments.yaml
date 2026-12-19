@@ -1,0 +1,116 @@
+openapi: 3.0.3
+info:
+  title: NeoBank Payments API
+  version: 1.0.0
+  description: >
+    Accounts, balances, transactions and domestic payments for NeoBank retail customers.
+    Money amounts are decimal strings with 2 places (never JSON numbers). Errors use RFC 7807
+    problem+json with a stable `code`.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+paths:
+  /v1/auth/token:
+    post:
+      summary: Exchange customer credentials for a bearer token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: Token issued }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/accounts:
+    get:
+      summary: List the signed-in customer's accounts
+      responses:
+        "200": { description: Accounts of the caller only }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/{accountId}:
+    get:
+      summary: Account details
+      parameters: [{ $ref: "#/components/parameters/AccountId" }]
+      responses:
+        "200": { description: Account }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { description: Unknown account, or an account owned by another customer (no enumeration) }
+  /v1/accounts/{accountId}/balance:
+    get:
+      summary: Available balance
+      parameters: [{ $ref: "#/components/parameters/AccountId" }]
+      responses:
+        "200": { description: Balance }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/{accountId}/transactions:
+    get:
+      summary: Paginated ledger entries, oldest first
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: A page of transactions }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/payments:
+    post:
+      summary: Make a domestic INR payment
+      description: >
+        Requires an Idempotency-Key header. Replaying the same key with the same body returns the
+        original payment (header Idempotent-Replayed true) and never debits twice. Same key with a
+        different body returns 409. Limits are INR 200000.00 per payment and INR 500000.00 per day.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccount, toAccount, amount, currency]
+              properties:
+                fromAccount: { type: string }
+                toAccount: { type: string }
+                amount: { type: string, pattern: '^\d{1,12}(\.\d{1,2})?$' }
+                currency: { type: string, enum: [INR] }
+                reference: { type: string, maxLength: 35 }
+      responses:
+        "201": { description: Payment completed (or replayed) }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { description: Source account not found for this customer }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { description: Business rule rejected (funds, limits, beneficiary, currency) }
+  /v1/payments/{paymentId}:
+    get:
+      summary: Payment details (owner only)
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Payment }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    AccountId: { name: accountId, in: path, required: true, schema: { type: string } }
+  responses:
+    Problem:
+      description: RFC 7807 problem
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status, code, detail, traceId]
